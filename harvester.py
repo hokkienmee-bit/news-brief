@@ -1676,6 +1676,196 @@ def _normalize_header_number_agreement(text: str) -> str:
         if updated != original:
             lines[line_no] = m.group(1) + updated
     return "\n".join(lines)
+
+
+# ==============================================================================
+# EXCLUDED-TOPIC SCRUBBER (deterministic backstop)
+# ==============================================================================
+# The editor prompt tells the LLM never to mention returns, IPO price action,
+# retirement savings, wealth management, compensation, romance/sex coverage or
+# low-value filler. Prompts are advisory, so this is the hard backstop: every
+# generated bullet is scanned and the offending clauses are cut. If a bullet
+# mixes a real event with an excluded topic, only that clause goes; if nothing
+# substantive is left, the whole bullet goes. Sub-headings left empty by that
+# process are removed as well.
+#
+# Scope: personal finance, market returns, compensation, romance/sex and filler.
+# Ordinary macro numbers (GDP, deficits, budgets, deal sizes, credit-rating
+# outlooks, sports odds, aggregate wage growth), geopolitical "relations" and
+# "romantic comedy" stay in — none of those are excluded topics.
+
+_SCRUB_INSTRUMENT = (
+    r"shares?|stocks?|equities|stock market|the market|markets?|wall street|"
+    r"nasdaq|nyse|s&p 500|the dow|ftse|hang seng|index|indices"
+)
+_SCRUB_ACTION = (
+    r"surg\w*|rav?all\w*|jump\w*|gain\w*|climb\w*|rose|ris\w*|soar\w*|"
+    r"plung\w*|slip\w*|slump\w*|dropp?\w*|fell|fall\w*|tumbled|rebound\w*|"
+    r"swing\w*|volatil\w*|record high|all-time high|closed (?:up|down)|"
+    r"traded (?:up|down)|sell-?off"
+)
+
+_EXCLUDED_TOPIC_PATTERNS = [
+    # IPOs / listings / market debuts and the prices they trade at.
+    re.compile(
+        r"\b(?:ipo|initial public offering|nasdaq debut|nyse debut|"
+        r"listing debut|debut on the (?:nasdaq|nyse))\b", re.I),
+    # Instrument + price action ("shares surged", "stocks rallied").
+    re.compile(
+        rf"\b(?:{_SCRUB_INSTRUMENT})\b[^.]{{0,60}}\b(?:{_SCRUB_ACTION})\b", re.I),
+    # A percentage tied to a market instrument or a return word.
+    re.compile(
+        r"\b\d+(?:\.\d+)?\s*%[^.]{0,40}\b(?:shares?|stocks?|stock market|"
+        r"market|index|nasdaq|s&p 500|dow|gains?|returns?|rally|sell-?off|"
+        r"surge|drop|climb|jump)\b", re.I),
+    re.compile(
+        rf"\b(?:{_SCRUB_INSTRUMENT})\b[^.]{{0,40}}\b\d+(?:\.\d+)?\s*%", re.I),
+    # Investor chatter / market-timing advice.
+    re.compile(
+        r"\b(?:long-term investors?|investors? should|experts advise|"
+        r"stay the course|buy the dip|market volatility|volatile markets?|"
+        r"wild swings?|holiday week of swings)\b", re.I),
+    # Investors acting on shares (a common way returns leak in).
+    re.compile(
+        r"\b(?:investors?|traders?|fund managers?)\b[^.]{0,40}\b(?:bought|"
+        r"sold|piled|flocked|bet|dumped|snapped up)\b", re.I),
+    re.compile(r"\b(?:share|stock|equity)\s+(?:price|value)s?\b", re.I),
+    re.compile(r"\b(?:gains?|losses|returns?)\s+(?:of\s+)?\d+(?:\.\d+)?\s*%", re.I),
+    # Analyst ratings, price targets, valuation calls.
+    re.compile(
+        r"\b(?:initiated coverage|price target|(?:buy|sell|hold|overweight|"
+        r"underweight) rating|upgraded? to|downgraded? to|"
+        r"valuation (?:may have run|is rich|looks|trading))\b", re.I),
+    # Wealth created by a listing or a market gain ("makes new billionaires").
+    re.compile(
+        r"\b(?:makes?|made|creating|created|turned?|became)\b[^.]{0,30}\b(?:new\s+)?"
+        r"billionaires?\b", re.I),
+    re.compile(r"\b(?:new|fresh|paper)\s+billionaires?\b", re.I),
+
+    # Retirement savings / planning. "Retired buses" (i.e. decommissioned)
+    # must NOT trip this, so the word needs a retirement-finance neighbour.
+    re.compile(
+        r"\bretirement\b[^.]{0,30}\b(?:savings?|plans?|funds?|accounts?|"
+        r"income|benefits?|nest eggs?|annuit\w*)\b", re.I),
+    re.compile(
+        r"\b(?:401\s*\(?k\)?|403\s*\(?b\)?|IRA|pensions?|social security|"
+        r"nest eggs?)\b", re.I),
+    # Wealth management and personal investment advice.
+    re.compile(
+        r"\b(?:wealth management|wealth manager|financial advisers?|"
+        r"financial advisors?|private bank(?:er|ing)?|portfolio management|"
+        r"robo-?advis\w*|investment advisers?|investment advisors?)\b", re.I),
+    # Returns that are not stock-market returns (gold, generic "returns").
+    re.compile(
+        r"\b(?:investment returns?|investment performance|return on investment|"
+        r"\bROI\b)\b", re.I),
+    re.compile(
+        r"\bgold\b[^.]{0,40}\b(?:prices?|rose|ris\w*|rallied|surge\w*|"
+        r"gain\w*|fell|drop\w*|record)\b", re.I),
+    # Compensation: salaries, executive packages, bonuses, severance.
+    re.compile(
+        r"\b(?:salary|salaries|bonuses?|signing bonus|compensation package|"
+        r"executive pay|pay package|severance|golden parachute)\b", re.I),
+
+    # Romance / sex coverage. Kept narrow so geopolitical "relations",
+    # "romantic comedy" and ordinary human-interest stories survive.
+    re.compile(r"\bdating\b(?!\s+back\b)", re.I),
+    re.compile(r"\b(?:courtship|mating|romance|romantic gossip|sex columns?|"
+               r"sex advice|sex-advice|sex life|sex scandal|sex tape)\b", re.I),
+    re.compile(r"\bromantic\b(?!\s+com(?:edy|edies))", re.I),
+    re.compile(
+        r"\b(?:sexual relationships?|romantic relationships?|relationship "
+        r"advice|dating advice|marriage counselling|marriage counseling|"
+        r"guides? about partners|personal essays? about romantic life)\b", re.I),
+    re.compile(
+        r"\b(?:celebrity romance|celebrity breakup\w*|romantic breakup\w*|"
+        r"broke up with|breakup with|romantically linked|got engaged|"
+        r"announced (?:her|his|their) engagement|engagement to|"
+        r"new (?:girlfriend|boyfriend|partner))\b", re.I),
+    re.compile(r"\b(?:who (?:she|he|they) is (?:dating|involved with))\b", re.I),
+    # Low-value filler the old prompt also skipped.
+    re.compile(r"\b(?:markets? (?:mixed|wrap-?up|round-?up)|"
+               r"no-news round-?up|clickbait|listicles?|quizzes?|"
+               r"advice columns?|personality pieces?)\b", re.I),
+]
+
+_CLAUSE_SPLIT_RE = re.compile(
+    r"(\s+—\s+|\s+;\s+|\s*,\s+(?:and|but|as|while)\s+)")
+
+
+def _is_excluded_topic(clause: str) -> bool:
+    return any(p.search(clause) for p in _EXCLUDED_TOPIC_PATTERNS)
+
+
+def _scrub_bullet(text: str) -> Optional[str]:
+    """Return a bullet with excluded clauses removed, or None if empty."""
+    parts = _CLAUSE_SPLIT_RE.split(text)
+    kept = []
+    for i in range(0, len(parts), 2):
+        clause = parts[i].strip()
+        if clause and not _is_excluded_topic(clause):
+            kept.append((i, clause))
+    if not kept:
+        return None
+    out = kept[0][1]
+    for (prev_i, _), (i, clause) in zip(kept, kept[1:]):
+        if i == prev_i + 2:
+            sep = parts[i - 1]          # originally joined these two clauses
+        else:
+            # A dropped clause sat between them. Don't inherit its leading
+            # conjunction ("and shares surged 31.5% — but ..." -> "and but").
+            between = "".join(parts[prev_i + 1:i])
+            sep = " — " if "—" in between else ", "
+        out += sep + clause
+    return re.sub(r"\s*,\s*$", "", out.strip()) or None
+
+
+def scrub_excluded_topics(md: str) -> tuple[str, int]:
+    """Strip returns / IPO / retirement / wealth / compensation from a brief.
+
+    Returns (cleaned_markdown, bullets_removed).
+    """
+    if not md:
+        return md, 0
+    out: list[str] = []
+    removed = 0
+    for line in md.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            cleaned = _scrub_bullet(stripped[2:])
+            if cleaned is None:
+                removed += 1
+                continue
+            indent = line[:len(line) - len(line.lstrip())]
+            out.append(indent + "- " + cleaned)
+        else:
+            out.append(line)
+
+    # Drop sub-headings (####) left with no bullets beneath them. Document
+    # titles (###) and the disclaimer are never touched.
+    final: list[str] = []
+    i = 0
+    while i < len(out):
+        m = re.match(r"^(\s*)####\s", out[i])
+        if not m:
+            final.append(out[i])
+            i += 1
+            continue
+        indent = len(m.group(1))
+        j = i + 1
+        while j < len(out):
+            nm = re.match(r"^(\s*)#{2,6}\s", out[j])
+            if nm and len(nm.group(1)) <= indent:
+                break
+            j += 1
+        block = out[i + 1:j]
+        if any(b.strip().startswith("- ") for b in block):
+            final.append(out[i])
+            final.extend(block)
+        i = j
+    return "\n".join(final), removed
+
+
 # ==============================================================================
 # ORCHESTRATION
 # ==============================================================================
@@ -1746,6 +1936,11 @@ def main():
         sys.exit(1)
     # 4. Deterministic tidy-up: enforce singular/plural agreement on sub-headers.
     brief = _normalize_header_number_agreement(brief)
+    # 4b. Hard backstop: no excluded topics in the brief, regardless of what
+    #     the model produced.
+    brief, n_scrubbed = scrub_excluded_topics(brief)
+    if n_scrubbed:
+        logger.info(f"[Scrub] Removed {n_scrubbed} excluded-topic bullet(s).")
     # 5. Write output
     try:
         Path(OUTPUT_FILENAME).write_text(brief, encoding="utf-8")
