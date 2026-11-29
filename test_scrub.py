@@ -71,6 +71,13 @@ EXTRA_DROPS = [
     "- Celebrity romance gossip dominated the weekend.",
     "- She announced her engagement to the actor last night.",
     "- A new dating app is seeing record sign-ups.",
+    # Retirement-adjacent ageing / elder care / people retiring.
+    "- Southeast Asia is ageing before it gets rich: one in nine residents was over 60 in 2020, a share headed to one in five by 2050.",
+    "- Japan is bracing for a \"2030 problem\": a severe pilot shortage as veteran crews retire and tourism demand climbs.",
+    "- Gen Z is changing elder care: new data shows young men are now just as likely as young women to care for older relatives.",
+    "- The country's population is ageing rapidly and pension costs are set to double.",
+    "- Life expectancy has risen by a decade since 1980.",
+    "- Old-age dependency ratios are worsening across Europe.",
     # Low-value filler.
     "- Here is a listicle of the ten best gadgets this year.",
 ]
@@ -86,6 +93,10 @@ EXTRA_KEEPS = [
     "- US–China relations remain tense after the latest trade talks.",
     "- The Fed's relationship with markets is under scrutiny.",
     "- A romantic comedy starring a familiar cast topped the box office.",
+    # Things "retired" that were never people must survive.
+    "- The US Navy advanced a submarine-launched nuclear cruise missile programme retired in 2013.",
+    "- The company retired its old fleet of buses and replaced them with electric models.",
+    "- A new cancer treatment extended survival in elderly patients.",
 ]
 
 MUST_KEEP = [

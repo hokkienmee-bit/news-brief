@@ -75,6 +75,10 @@ Never include:
     ("makes new billionaires", "windfall", "paper fortune").
   - Retirement savings and planning of any kind — 401(k)s, 403(b)s, IRAs,
     pensions, nest eggs, retirement accounts or benefits.
+  - Anything else retirement-adjacent: ageing populations and "ageing before
+    it gets rich", the share of residents over 60 or 65, old-age dependency,
+    elder care and caring for older relatives, longevity and life-expectancy
+    trends, and stories about workers or crews retiring.
   - Wealth management, financial advisers, private banking, portfolio
     management or "how to invest your money" pieces.
   - Investment returns generally, not just stocks: gold price moves, bond or

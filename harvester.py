@@ -1689,7 +1689,8 @@ def _normalize_header_number_agreement(text: str) -> str:
 # substantive is left, the whole bullet goes. Sub-headings left empty by that
 # process are removed as well.
 #
-# Scope: personal finance, market returns, compensation, romance/sex and filler.
+# Scope: personal finance, market returns, compensation, retirement-adjacent
+# ageing/demographics, romance/sex and filler.
 # Ordinary macro numbers (GDP, deficits, budgets, deal sizes, credit-rating
 # outlooks, sports odds, aggregate wage growth), geopolitical "relations" and
 # "romantic comedy" stay in — none of those are excluded topics.
@@ -1750,6 +1751,31 @@ _EXCLUDED_TOPIC_PATTERNS = [
     re.compile(
         r"\b(?:401\s*\(?k\)?|403\s*\(?b\)?|IRA|pensions?|social security|"
         r"nest eggs?)\b", re.I),
+
+    # Everything remotely retirement-adjacent: ageing populations, elderly
+    # share of residents, elder care, longevity, and people retiring. Still
+    # careful with things "retired" that were never alive (a missile
+    # programme retired in 2013, buses retired from service).
+    re.compile(
+        r"\b(?:ageing|aging)\b[^.]{0,60}\b(?:population|societ\w*|residents?|"
+        r"demograph\w*|nation|country|workforce|before it gets rich)\b", re.I),
+    re.compile(
+        r"\b(?:population|societ\w*|residents?|workforce)\b[^.]{0,40}\b(?:ageing|aging)\b", re.I),
+    re.compile(
+        r"\b(?:one in \w+|share|proportion|percentage|number)\b[^.]{0,50}\b"
+        r"(?:over 60|over 65|aged 60|aged 65|elderly|older residents?)\b", re.I),
+    re.compile(
+        r"\b(?:over 60|over 65|60-plus|65-plus|aged 60|aged 65)\b[^.]{0,40}\b"
+        r"(?:residents?|people|population|share|by 20\d\d)\b", re.I),
+    re.compile(
+        r"\b(?:elder care|eldercare|elderly care|care for older relatives?|"
+        r"caring for older|old-age care|nursing homes?|aged care|"
+        r"old-age dependency|pension age|state pension|senior citizens?|"
+        r"pensioners?)\b", re.I),
+    re.compile(r"\b(?:longevity|life expectancy)\b", re.I),
+    re.compile(
+        r"\b(?:crews?|workers?|employees?|pilots?|staff|teachers?|"
+        r"veterans?|men|women|people)\b[^.]{0,30}\bretir\w*\b", re.I),
     # Wealth management and personal investment advice.
     re.compile(
         r"\b(?:wealth management|wealth manager|financial advisers?|"
