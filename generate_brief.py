@@ -74,7 +74,8 @@ Never include:
   - Stories whose news value is that a market move made someone rich
     ("makes new billionaires", "windfall", "paper fortune").
   - Retirement savings and planning of any kind — 401(k)s, 403(b)s, IRAs,
-    pensions, nest eggs, retirement accounts or benefits.
+    pensions, nest eggs, retirement accounts or benefits. No articles about
+    401(k) or retirement savings plans at all.
   - Anything else retirement-adjacent: ageing populations and "ageing before
     it gets rich", the share of residents over 60 or 65, old-age dependency,
     elder care and caring for older relatives, longevity and life-expectancy

@@ -1749,8 +1749,8 @@ _EXCLUDED_TOPIC_PATTERNS = [
         r"\bretirement\b[^.]{0,30}\b(?:savings?|plans?|funds?|accounts?|"
         r"income|benefits?|nest eggs?|annuit\w*)\b", re.I),
     re.compile(
-        r"\b(?:401\s*\(?k\)?|403\s*\(?b\)?|IRA|pensions?|social security|"
-        r"nest eggs?)\b", re.I),
+        r"\b(?:401\s*\(?k\)?|403\s*\(?b\)?|IRA|IRAs|Roth|pensions?|social security|"
+        r"nest eggs?|thrift savings plans?|defined[- ]contribution|defined[- ]benefit)\b", re.I),
 
     # Everything remotely retirement-adjacent: ageing populations, elderly
     # share of residents, elder care, longevity, and people retiring. Still

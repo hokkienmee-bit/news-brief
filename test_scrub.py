@@ -59,6 +59,8 @@ EXTRA_DROPS = [
     "- Shares of the chipmaker fell 8% after the guidance miss.",
     # Retired-but-decommissioned usage must survive; real retirement finance must not.
     "- Americans are saving less for retirement as 401(k) balances fall.",
+    "- A new rule changes how 401(k) retirement savings plans work for employers.",
+    "- Lawmakers debate expanding access to Roth IRA accounts.",
     "- Wealth management firms are seeing record inflows.",
     "- Gold prices surged to a record high on safe-haven demand.",
     "- Executives received million-dollar bonuses last year.",
